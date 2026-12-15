@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estimate storage for an app update using available space, download size, extra installation space and a reserve. 可切换中文，估算更新应用所需的可用空间。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>App update storage calculator · 应用更新空间估算</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23155eef'/%3E%3Cpath stroke='white' stroke-width='2.3' fill='none' d='M16 6v13m-5-5 5 5 5-5M7 19v5h18v-5'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--ink:#15233b;--quiet:#53627a;--rule:#dbe3ee;--blue:#1556c7;--bluewash:#eaf1ff;--paper:#fff;--base:#f5f8fc;--warn:#ad341f;--good:#00694c;--temp:#7653ba;--reserve:#d98220}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--base);-webkit-font-smoothing:antialiased}
+main{max-width:1052px;margin:auto;padding:0 16px 32px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}button{background:transparent;border:none;font-weight:600;padding:0;min-height:44px}
+:focus-visible{outline:3px solid #4989ea;outline-offset:3px}
+nav,.row,.tools,.metric,.switch,.return,.intro{display:flex;align-items:center;justify-content:space-between}
+nav{padding:16px 0;gap:10px}
+.return{gap:7px;line-height:1.25;font-size:14px;font-weight:600}
+.return svg{width:18px;flex-shrink:0}
+.switch{border-radius:12px;background:#e3eaf5;padding:3px;gap:2px}
+.switch button{min-height:37px;font-size:14px;padding:0 12px;border-radius:9px;white-space:nowrap;color:#364c70}
+.switch [aria-pressed=true]{background:var(--paper);color:#154fa9;box-shadow:0 1px 4px #15233b1c}
+.intro{padding:13px 0 21px;gap:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,40px);letter-spacing:-.035em;line-height:1.13;text-wrap:balance}
+.intro p{margin-top:10px;color:var(--quiet);max-width:650px;text-wrap:pretty}
+.graphic{display:none;width:142px;flex-shrink:0}
+.grid{display:grid;align-items:start;gap:16px}
+.panel{background:var(--paper);border:1px solid var(--rule);padding:19px;border-radius:18px;min-width:0;box-shadow:0 5px 18px #16254b05}
+h2{font-size:19px;font-weight:680;line-height:1.3;letter-spacing:-.02em}
+.row{gap:12px}
+.tools{gap:10px}
+.clear{color:var(--blue);font-size:14px}
+.entry{margin-top:17px}
+label{font-size:15px;font-weight:650}
+.optional{font-size:12px;color:var(--quiet);margin-left:7px}
+.number{margin-top:6px;display:grid;grid-template-columns:minmax(0,1fr) 94px;border-radius:10px;border:1px solid #bccbdc;overflow:hidden;background:#fff}
+.number:focus-within{box-shadow:0 0 0 3px #1660df25;border-color:var(--blue)}
+input,select{width:100%;min-width:0;min-height:46px;background:transparent;border:none;border-radius:0;padding:9px 13px;font-size:17px;font-variant-numeric:tabular-nums}
+input::placeholder{color:#738099;opacity:1}
+select{font-size:15px;font-weight:600;background:#f1f5fa;border-left:1px solid var(--rule)}
+input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.help,.error,.small,.note{font-size:13px;line-height:1.5;color:var(--quiet);margin-top:5px}
+.error{font-weight:600;color:var(--warn)}.error:empty{display:none}
+.entry.invalid .number{border-color:var(--warn)}
+.example{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--blue);padding:0 14px;border-radius:10px;background:var(--bluewash)}
+.example:hover{background:#dae8ff}
+.example svg{width:17px}
+.tools{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.jump{font-weight:600;font-size:14px}
+aside{min-width:0;display:grid;gap:16px}
+.result{padding:0;overflow:hidden}
+.banner{background:#173862;color:#fff;padding:21px}
+.banner h2{color:#d3e4ff;font-size:15px;font-weight:550;letter-spacing:0}
+.banner strong{display:block;font-size:clamp(27px,3vw,34px);font-weight:670;letter-spacing:-.025em;line-height:1.25;font-variant-numeric:tabular-nums;margin:12px 0 6px;overflow-wrap:anywhere}
+.banner p{color:#e3eeff;font-size:14px}
+.banner[data-state=gap]{background:#813623}.banner[data-state=room]{background:#005d4b}
+.banner[data-state=gap] h2,.banner[data-state=gap] p{color:#ffebe1}
+.banner[data-state=room] h2,.banner[data-state=room] p{color:#def6ef}
+.chart{padding:4px 20px 20px}
+.metric{gap:10px;font-size:14px;margin-top:17px;align-items:baseline}
+.metric b,dd{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.track{display:flex;height:12px;border-radius:5px;overflow:hidden;margin-top:7px;background:#edf2fa}
+.track i{width:0}
+.free{background:#53677f}
+.download{background:#2966db}
+.unpack{background:var(--temp)}
+.reserve{background:var(--reserve)}
+dl{margin:19px 0 0;padding:14px 0 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 14px;align-items:start;font-size:14px}
+dt{position:relative;padding-left:18px;color:var(--quiet)}
+dt i{position:absolute;top:.45em;left:0;width:9px;height:9px;border-radius:3px}
+dd{margin:0;font-weight:550}
+.note{border-radius:10px;padding:11px 13px;background:#edf3ff;color:#244c85;margin-top:16px}
+.note:empty{display:none}
+h3{font-size:16px;line-height:1.4}
+.explain p{margin:9px 0 0;color:#42546f;font-size:14px}
+footer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--quiet);margin-top:20px}
+footer p{display:flex;gap:6px;align-items:center}
+footer svg{width:17px;flex-shrink:0}
+[hidden]{display:none!important}
+@media(min-width:780px){
+main{padding:0 30px 40px}nav{padding:25px 0 16px}.intro{padding:14px 4px 28px 0}.graphic{display:block}.intro p{font-size:16px}
+.grid{grid-template-columns:1.05fr 1fr;gap:22px}
+.panel:not(.result),.banner{padding:24px 26px}.chart{padding:7px 26px 25px}.jump{display:none}
+}
+@media(max-width:370px){main{padding:0 11px 25px}.panel:not(.result),.banner{padding:15px}.chart{padding:4px 15px 15px}.switch button{padding:0 9px}.number{grid-template-columns:minmax(0,1fr) 85px}.tools{gap:4px}}
+@media print{nav,.tools,.graphic,footer,.clear{display:none!important}.grid{display:block}.panel{break-inside:avoid;margin-bottom:12px;box-shadow:none}.banner,.banner[data-state]{background:#fff}.banner *{color:#172033!important}}
+</style>
+<link rel="canonical" href="https://gzkay123-hash.github.io/app-storage.html"></head>
+<body>
+<main>
+<nav>
+  <a href="/app-download-safety-resources.html" class="return"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg><span data-key="back">App safety resources</span></a>
+  <div class="switch" role="group" aria-label="Language / 语言"><button type="button" lang="en" data-lang="en" aria-pressed="true">English</button><button type="button" lang="zh-Hans" data-lang="zh" aria-pressed="false">中文</button></div>
+</nav>
+<header class="intro">
+<div><h1 data-key="heading">App update storage calculator</h1><p data-key="intro">Before downloading an update, compare the space on your device with the download, temporary files and room you want to keep free.</p></div>
+<svg class="graphic" viewBox="0 0 146 95" fill="none" stroke="#214e9d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<ellipse cx="73" cy="83" rx="66" ry="8" fill="#dfe8f7" stroke="none"/>
+<rect x="43" y="6" width="58" height="77" rx="10" fill="#dbe8ff"/>
+<rect x="48" y="12" width="48" height="62" rx="6" fill="#fff" stroke="none"/><path d="M68 78.5h8M72 22v24m-9-9 9 9 9-9" stroke-width="3.5"/>
+<rect x="18" y="52" width="109" height="18" rx="5" fill="#fff"/>
+<path d="M25 61h33" stroke="#2966db" stroke-width="7"/><path d="M67 61h17" stroke="#7653ba" stroke-width="7"/><path d="M93 61h7" stroke="#d98220" stroke-width="7"/><path d="M109 61h10" stroke="#dfe8f7" stroke-width="7"/>
+<path d="M19 25h10m-5-5v10m91 6h9m-4.5-4.5v9"/>
+</svg>
+</header>
+<noscript>Enable JavaScript for the calculator. 请启用 JavaScript 后使用估算器。</noscript>
+<div class="grid">
+<form id="inputs" class="panel" autocomplete="off" novalidate>
+<div class="row"><h2 data-key="numbers">Your storage figures</h2><button id="clear" class="clear" type="button" data-key="clear">Clear all</button></div>
+<div id="fields"></div>
+<div class="tools">
+<button class="example" id="sample" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 4h9M8 10h7M8 16h9M3 4h.8M3 10h.8M3 16h.8"/></svg><span data-key="sample">Try an example</span></button>
+<a class="jump" href="#estimate" data-key="jump">See estimate ↓</a>
+</div>
+<p id="sampleNote" class="small" role="status" hidden data-key="sampleInfo"></p>
+</form>
+<aside>
+<section class="panel result" id="estimate" tabindex="-1">
+<div class="banner" role="status" aria-live="polite" aria-atomic="true" id="banner">
+<h2 data-key="estimate">Space estimate</h2>
+<strong id="amount"></strong><p id="message"></p>
+</div>
+<div class="chart">
+<div class="metric"><span data-key="available">Free before download</span><b id="have">—</b></div>
+<div class="track" aria-hidden="true"><i id="freeBar" class="free"></i></div>
+<div class="metric"><span data-key="total">Planned total</span><b id="need">—</b></div>
+<div class="track" aria-hidden="true"><i id="downloadBar" class="download"></i><i id="tempBar" class="unpack"></i><i id="reserveBar" class="reserve"></i></div>
+<dl>
+<dt><i class="download"></i><span data-key="package">Download</span></dt><dd id="packageValue">—</dd>
+<dt><i class="unpack"></i><span data-key="temporary">Extra installation space</span></dt><dd id="tempValue">—</dd>
+<dt><i class="reserve"></i><span data-key="reserve">Free space to keep</span></dt><dd id="reserveValue">—</dd>
+</dl>
+<p class="note" id="note"></p>
+</div>
+</section>
+<section class="panel explain">
+<h3 data-key="how">What the estimate includes</h3>
+<p data-key="formula"></p><p data-key="caution"></p><p data-key="units"></p>
+</section>
+</aside>
+</div>
+<footer>
+<p><svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><rect x="3" y="8" width="14" height="10" rx="3"/><path d="M6 8V6a4 4 0 1 1 8 0v2"/></svg><span data-key="privacy"></span></p>
+<a href="/" data-key="home">Resource hub</a>
+</footer>
+</main>
+<script>
+'use strict';
+const words = {
+ en:{
+  back:"App safety resources", heading:"App update storage calculator",
+  intro:"Before downloading an update, compare the space on your device with the download, temporary files and room you want to keep free.",
+  numbers:"Your storage figures", clear:"Clear all", sample:"Try an example", jump:"See estimate ↓",
+  sampleInfo:"Example figures loaded. Change any value to try your own plan.",
+  free:"Available storage", freeHelp:"Use the free space shown on the device before downloading.",
+  download:"Download size",downloadHelp:"Look for the update file size in the app store or release notes.",
+  temp:"Extra installation space", tempHelp:"Include additional unpacking or temporary files. Leave blank if unknown.",
+  keep:"Free space to keep",keepHelp:"Set aside space for other apps, photos or files. Blank counts as zero.",
+  optional:"Optional", unit:"unit", estimate:"Space estimate", available:"Free before download", total:"Planned total", package:"Download", temporary:"Extra installation space",reserve:"Free space to keep",
+  how:"What the estimate includes",
+  formula:"Planned total = download + extra installation space + your reserve. This assumes all three are needed at the same time.",
+  caution:"Actual peak usage varies by app, OS and device maker. If the publisher lists a total free-space requirement, compare that directly with available storage. Do not enter it as extra space.",
+  units:"1 GB = 1,000 MB. 1 GiB = 1,024 MiB. Results use decimal MB and GB. Calculations use unrounded values.",
+  privacy:"Your entries stay in this tab. Nothing is saved or sent.",home:"Resource hub",
+  wait:"Enter two sizes", start:"Add available storage and download size to see your estimate.",
+  fix:"Check the values", fixHelp:"Correct the highlighted fields to update the result.",
+  number:"Use up to 9 digits and 3 decimal places. Use a decimal point and no commas.",
+  positive:"Download size must be greater than zero.",missing:"Enter a size to continue.",
+  gap:" more needed", room:" to spare", exact:"Exact fit",
+  gapInfo:"Your plan exceeds the available space by this amount. Check the publisher’s space requirement before starting.",
+  reserveGap:"The download and extra files fit. You need this much more space to keep your full reserve.",
+  roomInfo:"This is the space left beyond your reserve, using the figures you entered.",
+  exactInfo:"Your figures use all the available space, including any reserve. There is no extra margin.",
+  unknown:"Extra installation space is unknown and counted as zero. Actual space needed may be higher.",
+  unknownLabel:"Unknown · 0 MB",blank:"—",zeroExtra:"The estimate assumes there are no additional temporary files."
+ },
+ zh:{
+  back:"应用下载安全资料",heading:"应用更新空间估算器",
+  intro:"下载更新前，先算一算设备剩余空间能否容纳安装包和临时文件，同时留出你想保留的空间。",
+  numbers:"填写空间大小",clear:"清空",sample:"载入示例",jump:"查看估算 ↓",
+  sampleInfo:"已填入示例数据。修改任意一项，即可估算自己的情况。",
+  free:"设备剩余空间",freeHelp:"请填写下载前设备显示的可用空间。",
+  download:"下载文件大小",downloadHelp:"在应用商店或更新说明里查找本次更新包的大小。",
+  temp:"安装时额外占用的空间",tempHelp:"填写解压或临时文件额外需要的空间。不确定时可留空。",
+  keep:"希望保留的空间",keepHelp:"为其他应用、照片或文件预留的空间。留空按零计算。",
+  optional:"选填",unit:"单位",estimate:"估算结果",available:"下载前可用空间",total:"预计共需空间",package:"下载文件",temporary:"安装时额外占用",reserve:"保留余量",
+  how:"估算方法和适用范围",
+  formula:"预计共需空间 = 下载文件 + 安装额外占用 + 保留余量。这里假设三部分空间需要同时留出。",
+  caution:"实际占用峰值因应用、系统和设备厂商而异。若发布方已注明所需的总可用空间，直接与设备剩余空间比较即可，别再把总量填入额外占用一栏。",
+  units:"1 GB = 1,000 MB，1 GiB = 1,024 MiB。结果按十进制 MB 或 GB 显示，计算使用未舍入的数值。",
+  privacy:"仅在本页计算，不保存或发送填写内容。",home:"返回资料库首页",
+  wait:"请填写两项数据",start:"输入设备剩余空间和下载文件大小，即可查看估算。",
+  fix:"请核对输入",fixHelp:"修正标出的数据后，这里会自动更新。",
+  number:"请输入非负数，整数最多 9 位，小数最多 3 位。用小数点分隔，请勿输入逗号。",
+  positive:"下载文件大小必须大于零。",missing:"请填写空间大小。",
+  gap:"还差 ",room:"扣除余量后还剩 ",exact:"刚好相等",
+  gapInfo:"预计共需空间超过设备剩余空间。开始更新前，请核对发布方说明的空间要求。",
+  reserveGap:"按估算，现有空间够下载和安装，但要留足设定的余量，还差上面显示的空间。",
+  roomInfo:"按填写的数据，已扣除下载、安装额外占用和保留余量。",
+  exactInfo:"计入保留余量后，所填各项刚好用完设备剩余空间，没有额外缓冲。",
+  unknown:"安装额外占用尚不清楚，本次按零计算。实际需要的空间可能更大。",
+  unknownLabel:"未知，按 0 MB 计",blank:"—",zeroExtra:"本次按不产生额外临时文件的情况估算。"
+ }
+};
+const $ = id => document.getElementById(id);
+const factor = {MB:1000000n,GB:1000000000n,MiB:1048576n,GiB:1073741824n};
+const ids = ['free','download','temp','keep'];
+const defaults = ['GB','MB','MB','GB'];
+const changed = new Set();
+let language = 'en';
+const t = key => words[language][key];
+for (const [idx,id] of ids.entries()){
+ const box = document.createElement('div');
+ box.id = id+'Row';
+ box.className = 'entry';
+ const label = document.createElement('label');
+ label.htmlFor=id;
+ label.dataset.key=id;
+ box.append(label);
+ if(idx>1){
+  const opt = document.createElement('span');
+  opt.className='optional';opt.dataset.key='optional';box.append(opt);
+ }
+ const pair=document.createElement('div');
+ pair.className='number';
+ const input=document.createElement('input');
+ input.id=id;input.type='text';input.inputMode='decimal';input.spellcheck=false;
+ input.autocomplete='off';input.required=idx<2;
+ input.setAttribute('aria-describedby',id+'Help '+id+'Error');
+ const select=document.createElement('select');select.id=id+'Unit';
+ for(const unit of Object.keys(factor)) select.add(new Option(unit,unit));
+ select.value=defaults[idx];
+ const help = document.createElement('p');
+ help.id=id+'Help'; help.className='help'; help.dataset.key=help.id;
+ const error=document.createElement('p');
+ error.id=id+'Error'; error.className='error';
+ pair.append(input,select);box.append(pair,help,error);$('fields').append(box);
+}
+// All comparisons use thousandths of a byte, so decimal and binary units can be mixed.
+function read(id) {
+ const s = $(id).value.trim();
+ let error='', amount=0n;
+ if(!s){
+  if($(id).required && changed.has(id)) error=t('missing');
+ }else if(!/^(?:\d{1,9}(?:\.\d{0,3})?|\.\d{1,3})$/.test(s)){
+  error=t('number');
+ }else{
+  const [whole,dec='']=s.split('.');
+  amount=(BigInt(whole||'0')*1000n+BigInt(dec.padEnd(3,'0')))*factor[$(id+'Unit').value];
+  if(id==='download' && amount===0n) error=t('positive');
+ }
+ $(id+'Error').textContent=error;
+ $(id).setAttribute('aria-invalid',String(Boolean(error)));
+ $(id+'Row').classList.toggle('invalid',Boolean(error));
+ return {amount,error,empty:s===''};
+}
+function fmt(amount){
+ if(amount===0n)return '0 MB';
+ if(amount<factor.MB)return '< 0.001 MB';
+ const unit=amount>=factor.GB*1000n && amount%factor.GB===0n?'GB':'MB';
+ const q=factor[unit];
+ const rounded=(amount+q/2n)/q;
+ const num=Number(rounded)/1000;
+ const prefix=amount%q===0n?'':'≈ ';
+ return prefix+num.toLocaleString(language==='en'?'en-US':'zh-CN',{maximumFractionDigits:3})+' '+unit;
+}
+function calc(){
+ const [free,download,temp,keep]=ids.map(read);
+ const error=[free,download,temp,keep].some(x=>x.error);
+ const missing=free.empty||download.empty;
+ const empty=error||missing;
+ const total=download.amount+temp.amount+keep.amount;
+ const diff=free.amount-total;
+ const cap=free.amount>total?free.amount:total;
+ const needs=diff<0n;
+ const balance=fmt(needs?-diff:diff);
+ const state=empty?'wait':needs?'gap':diff===0n?'exact':'room';
+ $('banner').dataset.state=state;
+ $('amount').textContent=error?t('fix'):missing?t('wait'):state==='exact'?t('exact'):
+   language==='en'?balance+t(state):t(state)+balance;
+ $('message').textContent=error?t('fixHelp'):missing?t('start'):
+   needs&&diff+keep.amount>=0n?t('reserveGap'):t(state+'Info');
+ $('note').textContent=empty?'':temp.empty?t('unknown'):temp.amount===0n?t('zeroExtra'):'';
+ for(const [id,n] of [['have',free.amount],['need',total],['packageValue',download.amount],['tempValue',temp.amount],['reserveValue',keep.amount]]){
+  $(id).textContent=empty?t('blank'):id==='tempValue'&&temp.empty?t('unknownLabel'):fmt(n);
+ }
+ for(const [id,n] of [['freeBar',free.amount],['downloadBar',download.amount],['tempBar',temp.amount],['reserveBar',keep.amount]]){
+  $(id).style.width=(empty||cap===0n?0:100*Number(n)/Number(cap))+'%';
+ }
+}
+function translate(lang){
+ language=lang;
+ document.documentElement.lang=lang==='en'?'en':'zh-Hans';
+ document.title=t('heading')+' · '+t('back');
+ document.querySelectorAll('[data-key]').forEach(el=>{el.textContent=t(el.dataset.key)});
+ document.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.lang===lang)));
+ ids.forEach(id=>$(id+'Unit').setAttribute('aria-label',t(id)+' '+t('unit')));
+ calc();
+}
+function loadExample(useExample){
+ changed.clear();
+ const values=useExample?['2.5','850','900','1']:['','','',''];
+ ids.forEach((id,i)=>{$(id).value=values[i];$(id+'Unit').value=defaults[i]});
+ $('sampleNote').hidden=!useExample;
+ calc();
+ if(!useExample)$('free').focus();
+}
+document.querySelectorAll('[data-lang]').forEach(btn=>btn.addEventListener('click',()=>translate(btn.dataset.lang)));
+$('clear').addEventListener('click',()=>loadExample(false));
+$('sample').addEventListener('click',()=>loadExample(true));
+$('inputs').addEventListener('submit',event=>event.preventDefault());
+function update(event){
+ if(!event.target.matches('input,select'))return;
+ if(event.target.matches('input'))changed.add(event.target.id);
+ $('sampleNote').hidden=true;
+ calc();
+}
+$('inputs').addEventListener('input',update);
+$('inputs').addEventListener('change',update);
+translate('en');
+</script>
+</body>
+</html>

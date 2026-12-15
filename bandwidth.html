@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭宽带估算器 · 300M 还是 500M？</title>
+<meta name="description" content="按同时使用的设备数和每台下行需求，比较 300M 与 500M 宽带的预留空间和下载时间。支持中英文，可保存到本机离线使用。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23095751'/%3E%3Cpath d='M8 23v-4m8 4V13m8 10V7' stroke='%23c4fa83' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+body{margin:0;background:#f3f5f2}
+.bw{--ink:#163730;--green:#06594e;--muted:#526760;--line:#dce4de;--lime:#c6fa81;--error:#a03d16;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;font-variant-numeric:tabular-nums;max-width:1120px;margin:auto;padding:26px clamp(14px,3.5vw,44px) 36px}
+.bw *{box-sizing:border-box}
+.bw :is(p,h1,h2,h3){margin:0}
+.bw button,.bw input{font:inherit;color:inherit}
+.bw button,.bw summary{cursor:pointer}
+.bw button{border:0;background:transparent}
+.bw button:focus-visible,.bw input:focus-visible,.bw a:focus-visible,.bw summary:focus-visible{outline:3px solid #128973;outline-offset:3px}
+.bw .line,.bw .brand,.bw .tag,.bw .activity,.bw .key,.bw .keys{display:flex;align-items:center;gap:10px}
+.bw .line{justify-content:space-between}
+.bw .brand{font-size:15px;font-weight:720}
+.bw .mark{width:32px;height:32px;border-radius:10px;background:var(--green);color:var(--lime);padding:6px}
+.bw .lang{display:flex;border:1px solid #ccd9d2;border-radius:22px;padding:3px;background:white}
+.bw .lang button{padding:6px 13px;border-radius:20px;font-size:14px;line-height:1.45;font-weight:600;color:var(--muted)}
+.bw .lang button[aria-pressed=true]{background:var(--green);color:white}
+.bw .lead{padding:23px 0 25px}
+.bw h1{font-size:clamp(32px,4.15vw,52px);line-height:1.25;letter-spacing:-.036em;font-weight:790}
+.bw .lead p{font-size:16px;color:var(--muted);margin-top:8px}
+.bw .layout{display:grid;grid-template-columns:1fr .965fr;gap:20px;align-items:start}
+.bw .right{display:grid;gap:18px;min-width:0}
+.bw .panel{min-width:0;border:1px solid var(--line);background:#fff;border-radius:20px;padding:22px clamp(16px,2.2vw,28px);box-shadow:0 3px 5px #103a2c03}
+.bw h2{font-size:21px;line-height:1.35;font-weight:720;letter-spacing:-.015em}
+.bw .reset{display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.5;font-weight:630;padding:8px 0 8px 8px;color:var(--green)}
+.bw .reset:hover{text-decoration:underline}
+.bw .hint,.bw details,.bw .privacy{font-size:14px;color:var(--muted)}
+.bw .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(61px,.45fr) minmax(88px,.6fr);gap:12px;align-items:center;padding:8px 0}
+.bw .columns{font-size:13px;color:var(--muted);line-height:1.3;align-items:end;margin-top:10px}
+.bw .columns span+span{text-align:center}
+.bw .activity{font-size:15px;font-weight:560;line-height:1.35}
+.bw .activity svg{color:var(--green);flex:none;width:21px;height:21px}
+.bw input[type=text]{background:#f9fbfa;min-width:0;width:100%;border:1px solid #c9d6cf;border-radius:9px;height:42px;line-height:normal;text-align:center;padding:5px 3px;font-size:16px;font-weight:600}
+.bw input[type=text]:hover{border-color:#79a399}
+.bw input[type=text]:focus{background:white}
+.bw input[aria-invalid=true]{background:#fff4ed;border-color:#b3512b}
+.bw .error{color:var(--error);font-size:14px;margin-top:6px}
+.bw .error:empty{display:none}
+.bw .reserve{border-top:1px solid var(--line);margin-top:10px;padding-top:16px}
+.bw .reserve label,.bw .file label{font-weight:650}
+.bw output{font-size:21px;font-weight:720;color:var(--green)}
+.bw input[type=range]{width:100%;height:32px;accent-color:var(--green);cursor:pointer;margin:1px 0;display:block}
+.bw .footnote{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.bw .jump{display:none}
+.bw .estimate{background:#073f37;color:#fff;border:1px solid #073f37}
+.bw .estimate h2{font-size:15px;font-weight:550;color:#ddf2e9}
+.bw .tag{font-size:13px;gap:6px;color:#d7ebe3}
+.bw .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime)}
+.bw .value{display:flex;gap:9px;align-items:baseline;font-size:clamp(35px,4.6vw,54px);line-height:1.18;font-weight:760;letter-spacing:-.035em;margin:7px 0 5px;flex-wrap:wrap}
+.bw .value.long{font-size:clamp(24px,3vw,35px)}
+.bw .unit{font-size:18px;font-weight:540;letter-spacing:0}
+.bw .verdict{font-weight:620;font-size:17px;color:var(--lime)}
+.bw .verdict[data-caution=true]{color:#ffd5a1}
+.bw .keys{gap:14px;flex-wrap:wrap;margin:17px 0 12px;padding-top:15px;border-top:1px solid #ffffff2f;color:#e0f3ed;font-size:13px}
+.bw .key{gap:6px}
+.bw .key::before{display:block;content:"";border-radius:3px;width:12px;height:12px}
+.bw .used,.bw .key.load::before{background:var(--lime)}
+.bw .locked,.bw .key.space::before{background:repeating-linear-gradient(125deg,#a5dbcd 0 2px,#34786d 2px 5px)}
+.bw .band+.band{margin-top:14px}
+.bw .band .line{font-size:14px;align-items:baseline}
+.bw .band b{font-size:16px;white-space:nowrap}
+.bw .balance{text-align:right;color:#e4f2ed}
+.bw .balance.tight{color:#ffd5a1;font-weight:600}
+.bw .track{position:relative;height:12px;background:#32655c;margin-top:6px;border-radius:5px;overflow:hidden}
+.bw .track i{display:block;position:absolute;inset:0 auto 0 0}
+.bw .track .locked{left:auto;right:0}
+.bw .estimate .note{font-size:13px;line-height:1.45;color:#bfddd3;margin-top:14px}
+.bw .file{margin-top:15px}
+.bw .file label{font-size:15px}
+.bw .file-input{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:600}
+.bw .file input{width:98px;color:var(--ink)}
+.bw table{width:100%;border-collapse:collapse;table-layout:fixed;margin:11px 0 10px;font-size:15px}
+.bw td,.bw th{border-bottom:1px solid var(--line);padding:8px 0;text-align:right;overflow-wrap:anywhere}
+.bw th:first-child{width:30%;text-align:left;font-weight:520;color:var(--muted);font-size:14px}
+.bw td{font-weight:620}
+.bw .footer{padding:14px 1px}
+.bw summary{font-weight:650;color:var(--green);padding:7px 0}
+.bw .footer p{margin-top:6px}
+.bw .privacy{display:flex;align-items:baseline;gap:6px}
+.bw .privacy svg{flex:none;align-self:flex-start;margin-top:2px}
+.bw noscript{display:block;padding:14px;color:var(--error)}
+@media(max-width:880px){
+.bw{max-width:660px;padding-top:17px}
+.bw .layout{grid-template-columns:1fr;gap:16px}
+.bw .right{gap:16px}
+.bw .jump{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:12px;background:var(--green);color:white;text-decoration:none;padding:12px 15px;margin-top:14px;font-weight:600;line-height:1.4;font-size:15px}
+.bw .jump strong{color:var(--lime);white-space:nowrap}
+.bw .lead{padding:19px 0 14px}
+.bw .lead p{font-size:15px}
+.bw .panel{padding:18px 20px}
+.bw .value{font-size:42px}
+.bw .value.long{font-size:30px}
+.bw #bw-result{scroll-margin-top:12px}
+.bw .lang button{min-height:34px}
+}
+@media(max-width:500px){
+.bw .panel{padding:15px 15px 18px;border-radius:16px}
+.bw h2{font-size:19px}
+.bw .brand{gap:6px;font-size:13px}
+.bw .mark{width:28px;height:28px}
+.bw .lang button{padding:5px 10px;font-size:13px}
+.bw .grid{gap:8px;grid-template-columns:minmax(0,1fr) 19% 27%;padding:6px 0}
+.bw .columns{font-size:12px}
+.bw .activity{font-size:14px;gap:7px}
+.bw .activity svg{width:17px;height:17px}
+.bw input[type=text]{height:44px}
+.bw .hint,.bw details,.bw .privacy,.bw .balance{font-size:13px}
+.bw .keys{gap:6px 14px}
+.bw .reset{font-size:13px}
+.bw .value.long{font-size:25px}
+.bw td,.bw th:first-child{font-size:13px}
+.bw .jump{font-size:14px}
+.bw .jump strong{white-space:normal;text-align:right}
+.bw .file input{width:88px}
+}
+@media(max-width:365px){
+.bw .brand{max-width:140px}
+.bw .activity svg{display:none}
+.bw .panel{padding:12px}
+.bw .line{gap:7px}
+.bw h2{font-size:17px}
+.bw .tag{font-size:12px}
+.bw .estimate h2{font-size:14px}
+.bw .jump{padding:11px;font-size:13px}
+}
+@media print{.bw .lang,.bw .reset,.bw .footnote{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.bw .jump{display:none}.bw .estimate{print-color-adjust:exact;-webkit-print-color-adjust:exact}.bw .panel{break-inside:avoid}}
+</style>
+<link rel="canonical" href="https://gzkay123-hash.github.io/bandwidth.html"></head>
+<body><nav style="padding:15px 18px 0;max-width:965px;margin:auto;font:15px/1.6 system-ui"><a href="/singapore-esim-baohao-300m-500m-broadband-notes.html" style="color:#06594e">← 宽带选择说明 · Compare plans</a>　<a href="/" style="color:#06594e">全部指南 · Home</a></nav>
+<main class="bw" id="bw">
+  <div class="line">
+    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-4m8 4V10m8 10V4" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg><span data-t="brand"></span></div>
+    <div class="lang" role="group" aria-label="语言 / Language">
+      <button type="button" lang="zh-Hans" data-lang="zh" aria-pressed="true">中文</button>
+      <button type="button" lang="en" data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+  <div class="lead">
+    <h1 data-t="title">300M 还是 500M？</h1>
+    <p data-t="description"></p>
+    <a class="jump" href="#bw-result"><span id="bw-summary"></span><strong data-t="jump"></strong></a>
+  </div>
+  <noscript>请开启浏览器的 JavaScript 来计算，可在离线状态下运行。 Enable JavaScript to use this calculator offline.</noscript>
+  <div class="layout">
+    <section class="panel" aria-labelledby="bw-devices">
+      <div class="line">
+        <h2 id="bw-devices" data-t="devices"></h2>
+        <button type="button" id="bw-reset" class="reset"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg><span data-t="reset"></span></button>
+      </div>
+      <p class="hint" data-t="usage"></p>
+      <div class="columns grid" aria-hidden="true"><span data-t="activity"></span><span data-t="count"></span><span data-t="rate"></span></div>
+      <div id="bw-rows"></div>
+      <p class="error" role="alert" id="bw-input-error"></p>
+      <div class="reserve">
+        <div class="line"><label for="bw-buffer" data-t="margin"></label><output for="bw-buffer" id="bw-pct">20%</output></div>
+        <input type="range" id="bw-buffer" min="0" max="99" step="1" value="20" aria-describedby="bw-explain">
+        <p class="hint" id="bw-explain"></p>
+        <p class="hint footnote" data-t="caveat"></p>
+      </div>
+    </section>
+    <div class="right">
+      <section class="panel estimate" id="bw-result" tabindex="-1" aria-labelledby="bw-required">
+        <div class="line"><h2 id="bw-required" data-t="required"></h2><span class="tag" data-t="tag"></span></div>
+        <div role="status" aria-live="polite" aria-atomic="true">
+          <div class="value"><span id="bw-speed"></span><span class="unit">Mbps</span></div>
+          <p class="verdict" id="bw-verdict"></p>
+        </div>
+        <div class="keys"><span class="key load" id="bw-load"></span><span class="key space" id="bw-reserved"></span></div>
+        <div class="band" id="bw-300"><div class="line"><b>300 Mbps</b><span class="balance"></span></div><div class="track" aria-hidden="true"><i class="used"></i><i class="locked"></i></div></div>
+        <div class="band" id="bw-500"><div class="line"><b>500 Mbps</b><span class="balance"></span></div><div class="track" aria-hidden="true"><i class="used"></i><i class="locked"></i></div></div>
+        <p class="note" data-t="bars"></p>
+      </section>
+      <section class="panel" aria-labelledby="bw-time">
+        <h2 id="bw-time" data-t="time"></h2>
+        <div class="line file"><label for="bw-file" data-t="file"></label><span class="file-input"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" id="bw-file" value="10" aria-describedby="bw-file-error bw-note">GB</span></div>
+        <p class="error" role="alert" id="bw-file-error"></p>
+        <table aria-labelledby="bw-time">
+          <thead><tr><th scope="col" data-t="state"></th><th scope="col">300 Mbps</th><th scope="col">500 Mbps</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-t="solo"></th><td id="bw-alone-300"></td><td id="bw-alone-500"></td></tr>
+            <tr><th scope="row" data-t="busy"></th><td id="bw-busy-300"></td><td id="bw-busy-500"></td></tr>
+          </tbody>
+        </table>
+        <p class="hint" data-t="timeNote" id="bw-note"></p>
+      </section>
+    </div>
+  </div>
+  <div class="footer">
+    <details><summary data-t="formula"></summary><p data-t="math"></p><p data-t="units"></p><p data-t="limits"></p></details>
+    <p class="privacy"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="8" width="13" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v2"/></svg><span data-t="local"></span></p>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const root=document.getElementById('bw');
+const by=id=>document.getElementById('bw-'+id);
+const labels={
+  zh:{
+    brand:'家庭宽带估算器',title:'300M 还是 500M？',
+    description:'选一个家里最忙的时段，算算需要多少下行带宽，下载同一份文件能差多久。',
+    jump:'看结果 ↓',devices:'同时上网的设备',reset:'重置示例',
+    usage:'示例可改。只计同时使用的设备，闲置填 0。',
+    activity:'使用场景',count:'台数',rate:'单台 Mbps',
+    margin:'预留带宽比例',required:'所需下行带宽',tag:'理论估算',
+    bars:'每条代表一档标称带宽。余量和缺口均已扣除预留部分，超出的用量只标数字。',
+    time:'再下载一个文件要多久？',file:'文件大小（十进制）',state:'理论用时',solo:'独占宽带',busy:'同时用网',
+    timeNote:'独占按标称全速算。同时用网时从标称速度扣掉上面的用量，允许新下载用掉预留部分。结果向上取整到秒。',
+    caveat:'结果仅供估算，实际速度受 Wi-Fi、服务器和网络拥堵影响，运营商服务以套餐说明为准。',
+    formula:'查看计算方法与适用范围',
+    math:'同时用量 = 每项台数 × 单台 Mbps 后求和。所需下行带宽 = 同时用量 ÷（1 − 预留比例），向上取到 0.01 Mbps。可分配给这些设备的容量 = 标称带宽 ×（1 − 预留比例）。',
+    units:'300M 和 500M 分别按 300 和 500 Mbps 计算。1 Mbps 为每秒 100 万比特，8 Mbps 相当于 1 MB/s。1 GB = 1000 MB = 8000 Mb。下载秒数 = 文件大小（GB）× 8000 ÷ 可用 Mbps。',
+    limits:'这里只估算持续下行需求，未计入上传、延迟、传输开销或无线覆盖。可用设备实际读数替换示例值。估算结果不代表测速结果或运营商承诺。',
+    local:'工具只在本机计算，不上传输入。保存本页 HTML 文件即可离线使用。',
+    invalid:'请检查标出的输入',none:'还没有同时用网的设备',both:'按这组用量，300M 已够用',higher:'500M 能满足需求，300M 不足',over:'两档都达不到这组需求',
+    zero:'恰好用满',blocked:'无可用带宽',load:'同时用量',held:'预留',
+    countError:'台数请填 0 到 999 的整数。',rateError:'单台速率请填 0 到 10000 Mbps，最多两位小数。',
+    fileError:'文件大小请填 0.01 到 100000 GB，最多两位小数。',
+    fileLabel:'文件大小（十进制 GB）', day:'天',hour:'小时',minute:'分',second:'秒'
+  },
+  en:{
+    brand:'Home broadband calculator',title:'300 or 500 Mbps?',
+    description:'Picture a busy hour at home. Compare download capacity and see how long the same file could take on each plan.',
+    jump:'Results ↓',devices:'Simultaneous use',reset:'Reset example',
+    usage:'Edit these examples to match activities running at the same time. Set unused device counts to 0.',
+    activity:'Activity',count:'Devices',rate:'Mbps each',
+    margin:'Capacity to keep free',required:'Required download speed',tag:'Estimate',
+    bars:'Each bar represents one plan. Balances exclude the reserve. Demand beyond the usable capacity is shown as a shortfall.',
+    time:'How long for one more download?',file:'File size (decimal)',state:'Estimate',solo:'File only',busy:'With other activity',
+    timeNote:'File only uses the full plan speed. With other activity, the new download uses what remains, including the reserve. Times round up to full seconds.',
+    caveat:'These are estimates. Actual speeds depend on Wi-Fi, servers and congestion. No service speed is guaranteed.',
+    formula:'How the estimates work',
+    math:'Add the device count × Mbps per device for each row. Divide that total by (1 − reserve fraction) to find the required speed, rounded up to 0.01 Mbps. Capacity for the listed devices = plan speed × (1 − reserve fraction).',
+    units:'300M and 500M mean 300 and 500 Mbps here. One Mbps is a million bits per second. 8 Mbps equals 1 MB/s. One decimal GB = 1,000 MB = 8,000 Mb. Download time in seconds = GB × 8,000 ÷ available Mbps.',
+    limits:'This models sustained downloads only. It does not assess uploads, latency or Wi-Fi coverage. Protocol overhead is excluded. Replace the examples with your own readings. This tool does not measure your connection.',
+    local:'This tool runs locally and sends no inputs. Save the HTML file to use it offline.',
+    invalid:'Check the highlighted values',none:'No simultaneous usage yet',both:'300 Mbps covers this demand',higher:'Only 500 Mbps covers this demand',over:'Neither plan meets this demand',
+    zero:'Exactly at capacity',blocked:'No capacity',load:'In use',held:'Reserved',
+    countError:'Enter whole device counts from 0 to 999.',rateError:'Enter 0 to 10,000 Mbps per device with up to two decimal places.',
+    fileError:'Enter 0.01 to 100,000 GB with up to two decimal places.',
+    fileLabel:'File size in decimal GB',day:'d',hour:'h',minute:'m',second:'s'
+  }
+};
+const models=[
+  ['超高清视频','4K video',2,25,'M3 4h18v13H3z M8 21h8 M12 17v4 M10 8l5 2.5-5 2.5z'],
+  ['高清视频','HD video',2,6,'M7 2h10v20H7z M10 5h4 M11 19h2'],
+  ['视频通话','Video calls',2,5,'M2 6h13v12H2z M15 10l7-4v12l-7-4z'],
+  ['浏览与聊天','Web & chat',3,2,'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5'],
+  ['云盘下载','Cloud downloads',1,100,'M6 17a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8 M12 12v10 M9 19l3 3 3-3'],
+  ['其他用途','Other use',0,10,'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7']
+];
+by('rows').replaceChildren();
+const fields=models.map(([zh,en,n,r,path],i)=>{
+  const row=document.createElement('div');
+  row.className='grid';
+  row.innerHTML='<div class="activity"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg><span></span></div>';
+  const input=(kind,value)=>{
+    const el=document.createElement('input');
+    el.type='text'; el.inputMode=kind==='count'?'numeric':'decimal';
+    el.autocomplete='off'; el.spellcheck=false; el.id='bw-'+kind+'-'+i;
+    el.defaultValue=String(value); el.setAttribute('aria-describedby','bw-input-error');
+    row.append(el);return el;
+  };
+  const count=input('count',n),rate=input('rate',r);
+  by('rows').append(row);
+  return {label:row.querySelector('span'),count,rate,zh,en};
+});
+let locale='zh';
+const t=k=>labels[locale][k];
+const fmt=n=>n.toLocaleString(locale==='zh'?'zh-CN':'en-US',{maximumFractionDigits:2});
+function read(el,max,integer=false,min=0){
+  const s=el.value.trim().replace(',','.');
+  const valid=integer?/^\d+$/.test(s):/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(s);
+  const n=Number(s);
+  const ok=valid&&n>=min&&n<=max;
+  el.setAttribute('aria-invalid',String(!ok));
+  return ok?Math.round(n*(integer?1:100)):null;
+}
+function elapsed(file,capacity){
+  if(file===null||capacity===null)return '—';
+  if(capacity<=0)return t('blocked');
+  let left=Math.ceil(file*8000/capacity);
+  const pieces=[];
+  for(const [step,key] of [[86400,'day'],[3600,'hour'],[60,'minute'],[1,'second']]){
+    const amount=Math.floor(left/step);
+    if(amount)pieces.push(fmt(amount)+t(key));
+    left%=step;
+  }
+  return pieces.join(locale==='zh'?'':' ');
+}
+function update(){
+  const zh=locale==='zh';
+  const pct=Number(by('buffer').value);
+  const held=100-pct;
+  by('pct').textContent=pct+'%';
+  by('buffer').setAttribute('aria-valuetext',pct+'%');
+  by('explain').textContent=zh?
+    '留出 '+pct+'% 应对波动，300M 档可分配 '+held*3+' Mbps，500M 档可分配 '+held*5+' Mbps。':
+    'With '+pct+'% kept free, the two plans offer '+held*3+' and '+held*5+' Mbps for these activities.';
+  let total=0, badCount=false, badRate=false;
+  for(const row of fields){
+    const n=read(row.count,999,true),rate=read(row.rate,10000);
+    if(n===null)badCount=true;
+    if(rate===null)badRate=true;
+    if(n!==null&&rate!==null)total+=n*rate;
+  }
+  const ok=!badCount&&!badRate;
+  const file=read(by('file'),100000,false,.01);
+  by('file-error').textContent=file===null?t('fileError'):'';
+  by('input-error').textContent=[badCount?t('countError'):'',badRate?t('rateError'):''].filter(Boolean).join(' ');
+  // Demand and plan capacity use hundredths of Mbps; file size uses hundredths of GB.
+  const target=ok?fmt(Math.ceil(total*100/held)/100):'—';
+  by('speed').textContent=target;
+  by('speed').parentNode.classList.toggle('long',target.length>7);
+  const outcome=!ok?'invalid':total===0?'none':total<=300*held?'both':total<=500*held?'higher':'over';
+  by('verdict').textContent=t(outcome);
+  by('verdict').dataset.caution=String(!ok||outcome==='over');
+  by('summary').textContent=ok?(zh?'需 ':'Need ')+target+' Mbps':t('invalid');
+  by('load').textContent=t('load')+' '+(ok?fmt(total/100):'—')+' Mbps';
+  by('reserved').textContent=t('held')+' '+pct+'%';
+  for(const plan of [300,500]){
+    const band=by(plan);
+    const difference=plan*held-total;
+    const amount=fmt(Math.abs(difference)/100)+' Mbps';
+    const balance=band.querySelector('.balance');
+    balance.textContent=!ok?'—':difference===0?t('zero'):zh?
+      (difference>0?'剩余 ':'还差 ')+amount:amount+(difference>0?' free':' short');
+    balance.classList.toggle('tight',ok&&difference<0);
+    band.querySelector('.used').style.width=(ok?Math.min(held,total/plan):0)+'%';
+    band.querySelector('.locked').style.width=pct+'%';
+    by('alone-'+plan).textContent=elapsed(file,plan*100);
+    by('busy-'+plan).textContent=elapsed(file,ok?plan*100-total:null);
+  }
+}
+function translate(lang){
+  locale=lang;
+  document.documentElement.lang=lang==='zh'?'zh-Hans':'en';
+  document.title=t('brand')+' · '+t('title');
+  document.querySelector('meta[name=description]').content=t('description');
+  root.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  root.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(lang===el.dataset.lang)));
+  for(const row of fields){
+    row.label.textContent=row[lang];
+    row.count.setAttribute('aria-label',row[lang]+' · '+t('count'));
+    row.rate.setAttribute('aria-label',row[lang]+' · '+t('rate'));
+  }
+  by('file').setAttribute('aria-label',t('fileLabel'));
+  update();
+}
+root.addEventListener('input',update);
+root.querySelectorAll('[data-lang]').forEach(el=>el.addEventListener('click',()=>translate(el.dataset.lang)));
+by('reset').addEventListener('click',()=>{
+  root.querySelectorAll('input').forEach(el=>el.value=el.defaultValue);
+  update();
+});
+translate('zh');
+})();
+</script>
+</body>
+</html>
